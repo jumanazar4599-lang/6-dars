@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aqlli Lampochka — Yuzni Tanish Tizimi</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-warm: #221a08;
+      --card-bg: rgba(18, 24, 38, 0.86);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-yellow: #facc15;
+      --accent-blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      transition: background-color 0.55s ease, background-image 0.55s ease;
+    }
+
+    body.lamp-on {
+      background-color: var(--bg-warm);
+      background-image: radial-gradient(circle at 50% 6%, rgba(250, 204, 21, 0.28) 0%, rgba(12, 14, 22, 0.96) 65%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 15px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 1. Lampochka bo'limi */
+    .lamp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lamp-visual {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .bulb-wrapper {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.4s ease;
+    }
+
+    body.lamp-on .bulb-wrapper {
+      background: rgba(250, 204, 21, 0.18);
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.5);
+    }
+
+    #bulbSvg {
+      width: 42px;
+      height: 42px;
+      transition: filter 0.4s ease;
+    }
+
+    #bulbGlass {
+      fill: #374151;
+      transition: fill 0.4s ease;
+    }
+
+    #bulbFilament {
+      stroke: #6b7280;
+      transition: stroke 0.4s ease;
+    }
+
+    body.lamp-on #bulbSvg {
+      filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95));
+    }
+
+    body.lamp-on #bulbGlass {
+      fill: #facc15;
+    }
+
+    body.lamp-on #bulbFilament {
+      stroke: #fffbeb;
+    }
+
+    .lamp-info h1 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .lamp-status-text {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6b7280;
+      display: inline-block;
+    }
+
+    body.lamp-on .status-dot {
+      background: var(--accent-yellow);
+      box-shadow: 0 0 8px var(--accent-yellow);
+    }
+
+    .manual-timer {
+      font-size: 0.75rem;
+      color: var(--accent-yellow);
+      margin-top: 3px;
+      min-height: 15px;
+      font-weight: 500;
+    }
+
+    /* Tugmalar */
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-manual {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      white-space: nowrap;
+    }
+
+    body.lamp-on .btn-manual {
+      background: rgba(250, 204, 21, 0.22);
+      border-color: rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-success {
+      background: var(--accent-green);
+      color: #052e16;
+      width: 100%;
+    }
+
+    .btn-danger-outline {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    /* 2. Kamera bo'limi */
+    .camera-card {
+      padding: 10px;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #04060b;
+      border-radius: 13px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 480px) {
+      .video-stage {
+        aspect-ratio: 3 / 4;
+      }
+    }
+
+    /* Old kamera ko'zgu effekti */
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    /* Canvas aylantirilmaydi, yozuvlar o'ngdan chapga teskari bo'lmasligi uchun */
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 3. Harakat va ogohlantirish bloklari */
+    .action-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stranger-alert {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stranger-alert p {
+      font-size: 0.88rem;
+      color: #fecaca;
+      line-height: 1.4;
+    }
+
+    .btn-add-person {
+      background: var(--accent-red);
+      color: #fff;
+      width: 100%;
+    }
+
+    .toast-msg {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #bfdbfe;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    .toast-msg.error {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    .toast-msg.success {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    /* Ro'yxatga olish formasi */
+    .register-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .register-form h3 {
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+
+    input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    /* 4. Saqlangan yuzlar ro'yxati */
+    .saved-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .saved-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      margin-left: 6px;
+      color: var(--text-muted);
+    }
+
+    .faces-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .face-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+    }
+
+    .face-item span.age {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .empty-list {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      text-align: center;
+      padding: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Aqlli lampochka bo'limi -->
+    <section class="card">
+      <div class="lamp-header">
+        <div class="lamp-visual">
+          <div class="bulb-wrapper">
+            <svg id="bulbSvg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path id="bulbGlass" d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 12.14 5.87 14.46 7.95 15.8C8.45 16.12 8.75 16.67 8.75 17.26V18.25C8.75 18.66 9.09 19 9.5 19H14.5C14.91 19 15.25 18.66 15.25 18.25V17.26C15.25 16.67 15.55 16.12 16.05 15.8C18.13 14.46 19.5 12.14 19.5 9.5C19.5 5.36 16.14 2 12 2Z" />
+              <path id="bulbFilament" d="M9.5 13.5L11 10.5L13 10.5L14.5 13.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              <rect x="9.25" y="20" width="5.5" height="1.5" rx="0.75" fill="#9ca3af" />
+              <rect x="10.25" y="22.2" width="3.5" height="1.3" rx="0.65" fill="#6b7280" />
+            </svg>
+          </div>
+          <div class="lamp-info">
+            <h1>Aqlli Lampochka</h1>
+            <div class="lamp-status-text">
+              <span class="status-dot"></span>
+              <span id="lampStateLabel">O‘chiq (Avtomatik)</span>
+            </div>
+            <div id="manualTimerText" class="manual-timer"></div>
+          </div>
+        </div>
+        <button id="manualToggleBtn" class="btn-manual">Qo‘lda yoqish</button>
+      </div>
+    </section>
+
+    <!-- Kamera va yuzni aniqlash oynasi -->
+    <section class="card camera-card">
+      <div class="video-stage" id="videoStage">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div id="loaderOverlay" class="loader-overlay">
+          <div class="spinner"></div>
+          <div id="loaderText" style="font-size: 0.9rem; color: #e5e7eb;">
+            AI modellari va kamera yuklanmoqda...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dinamik harakat va ro'yxatga olish bo'limi -->
+    <section id="actionCard" class="card action-panel hidden">
+      <div id="statusToast" class="toast-msg hidden"></div>
+
+      <!-- Notanish yuz aniqlanganda chiqadigan boshqaruvlar -->
+      <div id="strangerControls" class="action-panel hidden">
+        <button id="scanFaceBtn" class="btn-primary">Yuzni skanerlash</button>
+        <div class="stranger-alert">
+          <p>Begona yuz aniqlandi. Yangi yuz ma’lumotlarini kiritasizmi?</p>
+          <button id="addPersonPromptBtn" class="btn-add-person">Yangi odam qo‘shish</button>
+        </div>
+      </div>
+
+      <!-- Yangi yuz qo'shish formasi -->
+      <div id="registerForm" class="register-form hidden">
+        <h3>Yangi yuzni bazaga kiritish</h3>
+        <div class="input-row">
+          <input type="text" id="personNameInput" placeholder="Ism (masalan: Ali)" autocomplete="off" />
+          <input type="number" id="personAgeInput" placeholder="Yosh" min="1" max="120" />
+        </div>
+        <button id="savePersonBtn" class="btn-success hidden">Eslab qolish</button>
+      </div>
+    </section>
+
+    <!-- Saqlangan yuzlar ro'yxati -->
+    <section class="card">
+      <div class="saved-header">
+        <h2>Saqlangan yuzlar <span id="savedCountBadge" class="badge">0</span></h2>
+        <button id="clearDbBtn" class="btn-danger-outline">Bazani tozalash</button>
+      </div>
+      <ul id="savedFacesList" class="faces-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'smart_lamp_faces_v1';
+    const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+    const MATCH_THRESHOLD = 0.52;
+
+    // DOM elementlari
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('overlay');
+    const ctx = canvas.getContext('2d');
+    const loaderOverlay = document.getElementById('loaderOverlay');
+    const loaderText = document.getElementById('loaderText');
+
+    const lampStateLabel = document.getElementById('lampStateLabel');
+    const manualTimerText = document.getElementById('manualTimerText');
+    const manualToggleBtn = document.getElementById('manualToggleBtn');
+
+    const actionCard = document.getElementById('actionCard');
+    const statusToast = document.getElementById('statusToast');
+    const strangerControls = document.getElementById('strangerControls');
+    const scanFaceBtn = document.getElementById('scanFaceBtn');
+    const addPersonPromptBtn = document.getElementById('addPersonPromptBtn');
+
+    const registerForm = document.getElementById('registerForm');
+    const personNameInput = document.getElementById('personNameInput');
+    const personAgeInput = document.getElementById('personAgeInput');
+    const savePersonBtn = document.getElementById('savePersonBtn');
+
+    const savedCountBadge = document.getElementById('savedCountBadge');
+    const savedFacesList = document.getElementById('savedFacesList');
+    const clearDbBtn = document.getElementById('clearDbBtn');
+
+    // Holat o'zgaruvchilari
+    let knownFaces = [];
+    let faceMatcher = null;
+    let isLampOn = false;
+    let isManualOverride = false;
+    let manualRemainingSec = 0;
+    let manualInterval = null;
+    let autoOffTimeout = null;
+    let toastTimeout = null;
+
+    let currentDetectionResult = null; // { isKnown, name, age, descriptor }
+    let capturedDescriptorForSave = null;
+    let isRegisterFormOpen = false;
+
+    // 1. LocalStorage bilan ishlash
+    function loadSavedFaces() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          knownFaces = [];
+        } else {
+          const parsed = JSON.parse(raw);
+          knownFaces = parsed.map(item => ({
+            name: item.name,
+            age: item.age,
+            descriptor: new Float32Array(item.descriptor)
+          }));
+        }
+      } catch (e) {
+        console.error('Bazani o‘qishda xatolik:', e);
+        knownFaces = [];
+      }
+      rebuildFaceMatcher();
+      renderSavedFacesList();
+    }
+
+    function saveFacesToStorage() {
+      const serializable = knownFaces.map(item => ({
+        name: item.name,
+        age: item.age,
+        descriptor: Array.from(item.descriptor)
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      rebuildFaceMatcher();
+      renderSavedFacesList();
+    }
+
+    function rebuildFaceMatcher() {
+      if (knownFaces.length === 0) {
+        faceMatcher = null;
+        return;
+      }
+      const labeledDescriptors = knownFaces.map(person => {
+        const label = JSON.stringify({ name: person.name, age: person.age });
+        return new faceapi.LabeledFaceDescriptors(label, [person.descriptor]);
+      });
+      faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD);
+    }
+
+    function renderSavedFacesList() {
+      savedCountBadge.textContent = knownFaces.length;
+      savedFacesList.innerHTML = '';
+
+      if (knownFaces.length === 0) {
+        savedFacesList.innerHTML = '<li class="empty-list">Hozircha saqlangan yuzlar yo‘q</li>';
+        return;
+      }
+
+      knownFaces.forEach(person => {
+        const li = document.createElement('li');
+        li.className = 'face-item';
+        li.innerHTML = `
+          <strong>${escapeHtml(person.name)}</strong>
+          <span class="age">${escapeHtml(String(person.age))} yosh</span>
+        `;
+        savedFacesList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // 2. Lampochkani boshqarish
+    function setLampState(turnOn) {
+      if (isLampOn === turnOn) return;
+      isLampOn = turnOn;
+
+      if (isLampOn) {
+        document.body.classList.add('lamp-on');
+        lampStateLabel.textContent = isManualOverride ? 'Yoniq (Qo‘lda)' : 'Yoniq (Avtomatik)';
+        manualToggleBtn.textContent = 'O‘chirish';
+      } else {
+        document.body.classList.remove('lamp-on');
+        lampStateLabel.textContent = isManualOverride ? 'O‘chiq (Qo‘lda)' : 'O‘chiq (Avtomatik)';
+        manualToggleBtn.textContent = 'Qo‘lda yoqish';
+      }
+    }
+
+    manualToggleBtn.addEventListener('click', () => {
+      if (autoOffTimeout) {
+        clearTimeout(autoOffTimeout);
+        autoOffTimeout = null;
+      }
+
+      const nextState = !isLampOn;
+      isManualOverride = true;
+      setLampState(nextState);
+      lampStateLabel.textContent = nextState ? 'Yoniq (Qo‘lda)' : 'O‘chiq (Qo‘lda)';
+
+      manualRemainingSec = 8;
+      manualTimerText.textContent = `Qo‘lda boshqaruv: ${manualRemainingSec} soniya qoldi`;
+
+      if (manualInterval) clearInterval(manualInterval);
+      manualInterval = setInterval(() => {
+        manualRemainingSec--;
+        if (manualRemainingSec > 0) {
+          manualTimerText.textContent = `Qo‘lda boshqaruv: ${manualRemainingSec} soniya qoldi`;
+        } else {
+          clearInterval(manualInterval);
+          manualInterval = null;
+          isManualOverride = false;
+          manualTimerText.textContent = '';
+          lampStateLabel.textContent = isLampOn ? 'Yoniq (Avtomatik)' : 'O‘chiq (Avtomatik)';
+          // Qo'lda rejim tugagach joriy yuz holatiga moslash
+          if (!currentDetectionResult || !currentDetectionResult.isKnown) {
+            setLampState(false);
+          }
+        }
+      }, 1000);
+    });
+
+    // 3. Xabarlar va formani boshqarish
+    function showToast(message, type = 'info', duration = 3500) {
+      statusToast.textContent = message;
+      statusToast.className = `toast-msg ${type}`;
+      statusToast.classList.remove('hidden');
+      updateActionCardVisibility();
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        statusToast.classList.add('hidden');
+        updateActionCardVisibility();
+      }, duration);
+    }
+
+    function updateActionCardVisibility() {
+      const hasToast = !statusToast.classList.contains('hidden');
+      const hasStranger = !strangerControls.classList.contains('hidden');
+      const hasForm = !registerForm.classList.contains('hidden');
+      if (hasToast || hasStranger || hasForm) {
+        actionCard.classList.remove('hidden');
+      } else {
+        actionCard.classList.add('hidden');
+      }
+    }
+
+    function closeRegisterForm() {
+      isRegisterFormOpen = false;
+      capturedDescriptorForSave = null;
+      registerForm.classList.add('hidden');
+      personNameInput.value = '';
+      personAgeInput.value = '';
+      savePersonBtn.classList.add('hidden');
+      updateActionCardVisibility();
+    }
+
+    function handleScanOrAddTrigger() {
+      if (!currentDetectionResult) {
+        showToast('Kamerada yuz aniqlanmadi. Iltimos, kameraga qarang.', 'error');
+        return;
+      }
+
+      // Bazada allaqachon mavjudligini tekshirish
+      if (currentDetectionResult.isKnown) {
+        closeRegisterForm();
+        strangerControls.classList.add('hidden');
+        showToast(`Bu shaxs bazada allaqachon mavjud: ${currentDetectionResult.name} (${currentDetectionResult.age} yosh)`, 'info', 4000);
+        return;
+      }
+
+      // Yuz notanish bo'lsa formani ochish
+      capturedDescriptorForSave = currentDetectionResult.descriptor;
+      isRegisterFormOpen = true;
+      registerForm.classList.remove('hidden');
+      personNameInput.focus();
+      validateRegisterInputs();
+      updateActionCardVisibility();
+    }
+
+    scanFaceBtn.addEventListener('click', handleScanOrAddTrigger);
+    addPersonPromptBtn.addEventListener('click', handleScanOrAddTrigger);
+
+    function validateRegisterInputs() {
+      const nameVal = personNameInput.value.trim();
+      const ageVal = parseInt(personAgeInput.value, 10);
+      if (nameVal.length >= 2 && !isNaN(ageVal) && ageVal > 0 && ageVal <= 120) {
+        savePersonBtn.classList.remove('hidden');
+      } else {
+        savePersonBtn.classList.add('hidden');
+      }
+    }
+
+    personNameInput.addEventListener('input', validateRegisterInputs);
+    personAgeInput.addEventListener('input', validateRegisterInputs);
+
+    savePersonBtn.addEventListener('click', () => {
+      const nameVal = personNameInput.value.trim();
+      const ageVal = parseInt(personAgeInput.value, 10);
+
+      if (!nameVal || isNaN(ageVal) || !capturedDescriptorForSave) return;
+
+      // Saqlashdan oldin yana bir bor dublikat tekshiruvi
+      if (faceMatcher) {
+        const match = faceMatcher.findBestMatch(capturedDescriptorForSave);
+        if (match.label !== 'unknown') {
+          const info = JSON.parse(match.label);
+          closeRegisterForm();
+          showToast(`Bu yuz bazada bor: ${info.name} (${info.age} yosh)`, 'info');
+          return;
+        }
+      }
+
+      knownFaces.push({
+        name: nameVal,
+        age: ageVal,
+        descriptor: capturedDescriptorForSave
+      });
+
+      saveFacesToStorage();
+      closeRegisterForm();
+      strangerControls.classList.add('hidden');
+      showToast(`${nameVal} (${ageVal} yosh) muvaffaqiyatli eslab qolindi!`, 'success', 3500);
+    });
+
+    clearDbBtn.addEventListener('click', () => {
+      if (knownFaces.length === 0) return;
+      if (confirm('Barcha saqlangan yuz ma’lumotlarini o‘chirishni tasdiqlaysizmi?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        knownFaces = [];
+        faceMatcher = null;
+        renderSavedFacesList();
+        closeRegisterForm();
+        if (!isManualOverride) setLampState(false);
+        showToast('Baza tozalandi.', 'info');
+      }
+    });
+
+    // 4. Kamera va face-api.js ishga tushirish
+    async function initApp() {
+      loadSavedFaces();
+
+      try {
+        loaderText.textContent = 'Yuzni tanish modellari yuklanmoqda...';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+
+        loaderText.textContent = 'Kameraga ruxsat kutilmoqda...';
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = stream;
+
+        video.addEventListener('loadedmetadata', () => {
+          loaderOverlay.classList.add('hidden');
+          startDetectionLoop();
+        });
+      } catch (err) {
+        console.error(err);
+        loaderOverlay.querySelector('.spinner').classList.add('hidden');
+        loaderText.innerHTML = 'Kamerani yoki modellarni yuklashda xatolik yuz berdi.<br><small style="color:#9ca3af">HTTPS yoki localhost orqali kirganingizni va kameraga ruxsat berilganini tekshiring.</small>';
+      }
+    }
+
+    // 5. Kengaytirilgan bosh ramkasi va ko'zgu koordinatalarini chizish
+    function drawHeadFrame(box, isKnown, labelText) {
+      const displayWidth = canvas.clientWidth;
+      const displayHeight = canvas.clientHeight;
+      if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+        canvas.width = displayWidth;
+        canvas.height = displayHeight;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!box) return;
+
+      // object-fit: cover masshtabini hisoblash
+      const videoRatio = video.videoWidth / video.videoHeight;
+      const stageRatio = canvas.width / canvas.height;
+      let scale, offsetX = 0, offsetY = 0;
+
+      if (stageRatio > videoRatio) {
+        scale = canvas.width / video.videoWidth;
+        offsetY = (canvas.height - video.videoHeight * scale) / 2;
+      } else {
+        scale = canvas.height / video.videoHeight;
+        offsetX = (canvas.width - video.videoWidth * scale) / 2;
+      }
+
+      // Asl video koordinatalarini ekran o'lchamiga o'tkazish
+      let rawX = box.x * scale + offsetX;
+      let rawY = box.y * scale + offsetY;
+      let rawW = box.width * scale;
+      let rawH = box.height * scale;
+
+      // Video CSS orqali scaleX(-1) qilingani uchun X koordinatani ko'zgu bo'yicha o'girish
+      let mirroredX = canvas.width - (rawX + rawW);
+
+      // Bosh qismini to'liq olish uchun ramkani kengaytirish:
+      // yon tomonlarga 22%, tepaga 45%, pastga 22%
+      const padLeft = rawW * 0.22;
+      const padRight = rawW * 0.22;
+      const padTop = rawH * 0.45;
+      const padBottom = rawH * 0.22;
+
+      const frameX = Math.max(4, mirroredX - padLeft);
+      const frameY = Math.max(28, rawY - padTop);
+      const frameW = Math.min(canvas.width - frameX - 4, rawW + padLeft + padRight);
+      const frameH = Math.min(canvas.height - frameY - 4, rawH + padTop + padBottom);
+
+      // Pulsatsiya effekti (tanish yuz uchun)
+      const pulse = isKnown ? (Math.sin(Date.now() / 160) + 1) / 2 : 0;
+      const strokeColor = isKnown ? '#10b981' : '#ef4444';
+
+      ctx.save();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = isKnown ? 2.5 + pulse * 2.2 : 2.5;
+
+      if (isKnown) {
+        ctx.shadowColor = 'rgba(16, 185, 129, 0.85)';
+        ctx.shadowBlur = 8 + pulse * 14;
+      } else {
+        ctx.shadowColor = 'rgba(239, 68, 68, 0.6)';
+        ctx.shadowBlur = 8;
+      }
+
+      // Burchaklari yumaloq to'rtburchak ramka
+      drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 14);
+      ctx.stroke();
+      ctx.restore();
+
+      // Ramka tepasidagi yorliq (to'g'ri o'qiladigan holatda)
+      ctx.save();
+      ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const textMetrics = ctx.measureText(labelText);
+      const padX = 10;
+      const labelW = textMetrics.width + padX * 2;
+      const labelH = 26;
+      const labelX = Math.min(canvas.width - labelW - 4, Math.max(4, frameX));
+      const labelY = Math.max(4, frameY - labelH - 6);
+
+      ctx.fillStyle = isKnown ? 'rgba(16, 185, 129, 0.92)' : 'rgba(239, 68, 68, 0.92)';
+      drawRoundedRect(ctx, labelX, labelY, labelW, labelH, 8);
+      ctx.fill();
+
+      ctx.fillStyle = isKnown ? '#042f1e' : '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, labelX + padX, labelY + labelH / 2 + 1);
+      ctx.restore();
+    }
+
+    function drawRoundedRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    // 6. Asosiy yuzni aniqlash sikli
+    function startDetectionLoop() {
+      const detectorOptions = new faceapi.TinyFaceDetectorOptions({
+        inputSize: 224,
+        scoreThreshold: 0.5
+      });
+
+      async function detectFrame() {
+        if (video.paused || video.ended) {
+          requestAnimationFrame(detectFrame);
+          return;
+        }
+
+        const detection = await faceapi
+          .detectSingleFace(video, detectorOptions)
+          .withFaceLandmarks(true)
+          .withFaceDescriptor();
+
+        if (detection) {
+          let isKnown = false;
+          let personName = '';
+          let personAge = '';
+
+          if (faceMatcher) {
+            const bestMatch = faceMatcher.findBestMatch(detection.descriptor);
+            if (bestMatch.label !== 'unknown') {
+              const parsed = JSON.parse(bestMatch.label);
+              isKnown = true;
+              personName = parsed.name;
+              personAge = parsed.age;
+            }
+          }
+
+          currentDetectionResult = {
+            isKnown,
+            name: personName,
+            age: personAge,
+            descriptor: detection.descriptor
+          };
+
+          if (isKnown) {
+            // Tanish odam ko'ringanda
+            if (autoOffTimeout) {
+              clearTimeout(autoOffTimeout);
+              autoOffTimeout = null;
+            }
+
+            drawHeadFrame(detection.detection.box, true, `${personName}, ${personAge} yosh`);
+
+            // Tugmalar va formani yopiq tutish
+            strangerControls.classList.add('hidden');
+            if (isRegisterFormOpen) closeRegisterForm();
+            updateActionCardVisibility();
+
+            // Aqlli lampochkani avtomatik yoqish
+            if (!isManualOverride) {
+              setLampState(true);
+            }
+          } else {
+            // Notanish (begona) yuz ko'ringanda
+            drawHeadFrame(detection.detection.box, false, 'Notanish yuz');
+
+            if (!isManualOverride && isLampOn && !autoOffTimeout) {
+              setLampState(false);
+            }
+
+            // Pastki qismda skanerlash va qo'shish blokini ko'rsatish
+            strangerControls.classList.remove('hidden');
+            updateActionCardVisibility();
+          }
+        } else {
+          // Kamerada hech kim ko'rinmaganda
+          currentDetectionResult = null;
+          drawHeadFrame(null);
+
+          // Ramka va tugmalarni yashirish (agar forma ochiq bo'lmasa)
+          strangerControls.classList.add('hidden');
+          if (!isRegisterFormOpen) {
+            updateActionCardVisibility();
+          }
+
+          // Oxirgi tanish yuz ketganidan 1.5 soniya o'tib lampochkani avtomatik o'chirish
+          if (!isManualOverride && isLampOn && !autoOffTimeout) {
+            autoOffTimeout = setTimeout(() => {
+              if (!isManualOverride && (!currentDetectionResult || !currentDetectionResult.isKnown)) {
+                setLampState(false);
+              }
+              autoOffTimeout = null;
+            }, 1500);
+          }
+        }
+
+        requestAnimationFrame(detectFrame);
+      }
+
+      detectFrame();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
